@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Para Alicia ♥</title>
+
+<style>
+  :root{
+    --bg0:#07040b;
+    --bg2:#2a1031;
+
+    --text:#ffe9f2;
+    --muted:#ffb3cc;
+
+    --accent:#ff4fa1;
+    --accent2:#ff87c6;
+
+    --paper:#ffffff;
+    --ink:#3b1930;
+
+    --border: rgba(255,150,210,.28);
+    --glass: rgba(255,255,255,.06);
+  }
+
+  *{ box-sizing:border-box; }
+  html, body{ height:100%; }
+  body{
+    margin:0;
+    overflow:hidden;
+    color:var(--text);
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background:
+      radial-gradient(1200px 900px at 15% 20%, rgba(255,79,161,.16), transparent 55%),
+      radial-gradient(1000px 800px at 85% 10%, rgba(255,135,198,.14), transparent 55%),
+      radial-gradient(1200px 900px at 70% 85%, rgba(255,208,228,.10), transparent 60%),
+      linear-gradient(180deg, var(--bg2), var(--bg0) 65%);
+  }
+
+  /* Aurora */
+  .aurora{
+    position:fixed; inset:-25%;
+    z-index:-4;
+    background:
+      radial-gradient(closest-side at 20% 30%, rgba(255,79,161,.22), transparent 60%),
+      radial-gradient(closest-side at 80% 20%, rgba(255,135,198,.18), transparent 60%),
+      radial-gradient(closest-side at 40% 85%, rgba(255,208,228,.14), transparent 60%);
+    filter: blur(44px) saturate(120%);
+    animation: drift 18s ease-in-out infinite alternate;
+    pointer-events:none;
+  }
+  @keyframes drift{
+    from{ transform: translate3d(-2%, -1%, 0) scale(1.03); filter:hue-rotate(0deg) blur(44px); }
+    to  { transform: translate3d(2%, 1%, 0) scale(1.07);  filter:hue-rotate(35deg) blur(48px); }
+  }
+
+  canvas#fx{ position:fixed; inset:0; z-index:-2; pointer-events:none; }
+  canvas#confetti{ position:fixed; inset:0; z-index:-1; pointer-events:none; }
+
+  /* Floating hearts */
+  .hearts{ position:fixed; inset:0; pointer-events:none; z-index:-3; overflow:hidden; }
+  .heart{
+    position:absolute; bottom:-50px; left:0;
+    opacity:.85;
+    text-shadow: 0 0 14px rgba(255,79,161,.35);
+    animation: floatUp linear infinite;
+    will-change: transform, opacity;
+  }
+  @keyframes floatUp{
+    0%{ transform: translate3d(var(--x), 0, 0) rotate(var(--r)); opacity:0; }
+    12%{ opacity:.9; }
+    100%{ transform: translate3d(calc(var(--x) + var(--drift)), -115vh, 0) rotate(calc(var(--r) + 240deg)); opacity:0; }
+  }
+
+  /* Stage */
+  .wrap{
+    position:fixed; inset:0;
+    display:grid;
+    place-items:center;
+    padding:16px;
+  }
+  .stage{
+    width:min(1180px, 98vw);
+    display:grid;
+    gap:12px;
+  }
+  .tip{
+    justify-self:center;
+    font-size:12px;
+    color:var(--muted);
+    background: rgba(20,12,28,.45);
+    border:1px solid var(--border);
+    border-radius:999px;
+    padding:8px 12px;
+    backdrop-filter: blur(10px);
+    box-shadow:0 12px 34px rgba(0,0,0,.35);
+    user-select:none;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .pulseDot{
+    width:8px; height:8px; border-radius:999px;
+    background: rgba(255,135,198,.85);
+    box-shadow: 0 0 18px rgba(255,79,161,.45);
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+  @keyframes pulse{
+    0%,100%{ transform: scale(1); opacity:.75; }
+    50%{ transform: scale(1.55); opacity:1; }
+  }
+
+  /* Grid */
+  .desk{
+    width:100%;
+    display:grid;
+    grid-template-columns: minmax(320px, 1fr) minmax(320px, 1fr);
+    gap:16px;
+    align-items:center;
+    justify-items:stretch;
+  }
+  @media (max-width: 980px){
+    .desk{ grid-template-columns: 1fr; }
+  }
+
+  /* Envelope */
+  .envelopeWrap{ perspective: 1200px; }
+  .envelope{
+    width:100%;
+    height: min(440px, 82vh);
+    max-height: 440px;
+    position:relative;
+    cursor:pointer;
+    transform-style:preserve-3d;
+    border-radius:18px;
+    transition: transform 900ms cubic-bezier(.2,.9,.2,1), filter 250ms ease;
+  }
+  .envelope:hover{ filter: brightness(1.03); }
+
+  .env-body{
+    position:absolute; inset:0;
+    border-radius:18px;
+    background: var(--glass);
+    border:1px solid rgba(255,150,210,.30);
+    backdrop-filter: blur(14px);
+    box-shadow:0 25px 90px rgba(0,0,0,.65);
+    overflow:hidden;
+  }
+  .env-body::before{
+    content:"";
+    position:absolute; inset:-2px;
+    background:
+      radial-gradient(420px 220px at 20% 20%, rgba(255,79,161,.22), transparent 60%),
+      radial-gradient(480px 260px at 80% 35%, rgba(255,135,198,.18), transparent 60%),
+      radial-gradient(520px 320px at 50% 105%, rgba(255,208,228,.14), transparent 60%);
+    opacity:.9;
+    pointer-events:none;
+  }
+
+  .liner{
+    position:absolute;
+    inset:14px;
+    border-radius:14px;
+    background: rgba(255,255,255,.08);
+    border:1px solid rgba(255,150,210,.18);
+    z-index:1;
+    pointer-events:none;
+  }
+
+  .tri{ position:absolute; inset:0; z-index:2; pointer-events:none; }
+  .tri.left::before, .tri.right::before, .tri.bottom::before{
+    content:"";
+    position:absolute; inset:0;
+    background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+    border:1px solid rgba(255,150,210,.22);
+  }
+  .tri.left::before{ clip-path: polygon(0 0, 55% 50%, 0 100%); border-right:0; border-radius:18px; }
+  .tri.right::before{ clip-path: polygon(100% 0, 45% 50%, 100% 100%); border-left:0; border-radius:18px; }
+  .tri.bottom{ z-index:3; }
+  .tri.bottom::before{ clip-path: polygon(0 100%, 50% 45%, 100% 100%); border-top:0; border-radius:18px; }
+
+  .flap{
+    position:absolute;
+    left:0; right:0; top:0;
+    height: 62%;
+    transform-origin: top center;
+    transform: rotateX(0deg);
+    transition: transform 900ms cubic-bezier(.2,.9,.2,1);
+    z-index:5;
+    backface-visibility:hidden;
+    pointer-events:none;
+  }
+  .flap::before{
+    content:"";
+    position:absolute; inset:0;
+    background: linear-gradient(180deg, rgba(255,135,198,.26), rgba(255,79,161,.08));
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    border-top-left-radius:18px;
+    border-top-right-radius:18px;
+    border:1px solid rgba(255,150,210,.30);
+    border-bottom:0;
+  }
+
+  .seal{
+    position:absolute;
+    left:50%; top:54%;
+    transform:translate(-50%,-50%);
+    width:90px; height:90px;
+    border-radius:999px;
+    background:
+      radial-gradient(circle at 30% 25%, rgba(255,255,255,.35), transparent 40%),
+      radial-gradient(circle at 70% 75%, rgba(0,0,0,.18), transparent 45%),
+      linear-gradient(135deg, rgba(255,79,161,1), rgba(255,135,198,1));
+    box-shadow:0 18px 44px rgba(0,0,0,.38);
+    border:1px solid rgba(255,255,255,.22);
+    display:grid; place-items:center;
+    z-index:6;
+    transition: transform 900ms cubic-bezier(.2,.9,.2,1), opacity 450ms ease;
+    pointer-events:none;
+  }
+  .seal span{ font-size:28px; }
+
+  /* Letter */
+  .letterPanel{
+    width:100%;
+    height: min(440px, 82vh);
+    max-height: 440px;
+    border-radius:18px;
+    background: var(--paper);
+    color: var(--ink);
+    box-shadow: 0 30px 90px rgba(0,0,0,.55);
+    border: 1px solid rgba(0,0,0,.06);
+
+    position:relative;
+    transform: translateX(-24px) rotate(-1deg);
+    opacity:0;
+    pointer-events:none;
+
+    transition: transform 900ms cubic-bezier(.2,.95,.2,1), opacity 450ms ease;
+    overflow:hidden;
+  }
+  .letterPanel::before{
+    content:"";
+    position:absolute; inset:0;
+    border-radius:18px;
+    background:
+      radial-gradient(600px 260px at 20% 0%, rgba(255,79,161,.10), transparent 60%),
+      radial-gradient(620px 280px at 90% 15%, rgba(255,135,198,.10), transparent 60%),
+      repeating-linear-gradient(0deg, rgba(59,25,48,.022) 0 1px, transparent 1px 22px);
+    pointer-events:none;
+  }
+
+  .cornerStamp{
+    position:absolute;
+    right:14px; bottom:14px;
+    width:92px; height:92px;
+    border-radius:18px;
+    background:
+      radial-gradient(circle at 30% 30%, rgba(255,255,255,.9), rgba(255,255,255,.0) 45%),
+      linear-gradient(135deg, rgba(255,79,161,.18), rgba(255,135,198,.10));
+    border:1px dashed rgba(177,18,93,.28);
+    transform: rotate(8deg);
+    pointer-events:none;
+    display:grid;
+    place-items:center;
+    color: rgba(177,18,93,.65);
+    font-weight:900;
+    letter-spacing:.5px;
+  }
+  .cornerStamp span{ transform: rotate(-8deg); }
+
+  .letterInner{
+    position:relative;
+    height:100%;
+    padding:16px;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+
+  .headerRow{
+    display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
+    flex: 0 0 auto;
+  }
+  .h1{ font-weight:900; font-size:18px; }
+  .chip{
+    font-size:12px;
+    color: rgba(59,25,48,.75);
+    border:1px solid rgba(255,150,210,.35);
+    background: rgba(255,79,161,.06);
+    padding:6px 10px;
+    border-radius:999px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .chip strong{ color: rgba(177,18,93,.85); }
+
+  .letterScroll{
+    flex: 1 1 auto;
+    overflow:auto;
+    padding-right:6px;
+    overscroll-behavior: contain;
+  }
+  .letterScroll::-webkit-scrollbar{ width:10px; }
+  .letterScroll::-webkit-scrollbar-thumb{
+    background: rgba(255,79,161,.25);
+    border-radius:999px;
+    border:2px solid rgba(255,255,255,.75);
+  }
+  .letterScroll::-webkit-scrollbar-track{ background: rgba(0,0,0,.04); border-radius:999px; }
+
+  /* ✅ NEW Valentine text (8 lines) + reveal animation */
+  .poem{
+    border:1px solid rgba(255,150,210,.35);
+    background: rgba(255,79,161,.05);
+    border-radius:14px;
+    padding:12px;
+    line-height:1.5;
+    font-size:14px;
+  }
+  .poem b{ color:#b1125d; }
+  .poem .line{
+    opacity:0;
+    transform: translateY(10px);
+    transition: opacity 550ms ease, transform 550ms ease;
+  }
+  .desk.open .poem .line{
+    opacity:1;
+    transform: translateY(0);
+  }
+  .poem .line:nth-child(1){ transition-delay: 80ms; }
+  .poem .line:nth-child(2){ transition-delay: 140ms; }
+  .poem .line:nth-child(3){ transition-delay: 200ms; }
+  .poem .line:nth-child(4){ transition-delay: 260ms; }
+  .poem .line:nth-child(5){ transition-delay: 320ms; }
+  .poem .line:nth-child(6){ transition-delay: 380ms; }
+  .poem .line:nth-child(7){ transition-delay: 440ms; }
+  .poem .line:nth-child(8){ transition-delay: 500ms; }
+
+  .grid{
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap:10px;
+    margin-top:10px;
+  }
+  @media (max-width: 480px){
+    .grid{ grid-template-columns: 1fr; }
+  }
+
+  .stat{
+    border:1px solid rgba(255,150,210,.35);
+    background: rgba(255,255,255,.92);
+    border-radius:14px;
+    padding:10px;
+  }
+  .label{ font-size:12px; color: rgba(59,25,48,.70); margin-bottom:6px; }
+  .value{ font-size:22px; font-weight:900; color:#3b1930; }
+  .sub{ font-size:12px; color: rgba(59,25,48,.70); margin-top:6px; }
+
+  .photos{
+    border-radius:14px;
+    border:1px dashed rgba(255,150,210,.45);
+    background: rgba(255,255,255,.62);
+    padding:10px;
+    margin-top:10px;
+  }
+  .photosTitle{
+    font-size:12px;
+    color: rgba(59,25,48,.75);
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:10px;
+  }
+
+  .gallery{
+    display:grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap:10px;
+  }
+  .shot{
+    background:#fff;
+    border-radius:14px;
+    padding:10px 10px 14px;
+    border:1px solid rgba(0,0,0,.06);
+    box-shadow:0 14px 34px rgba(0,0,0,.16);
+    cursor:pointer;
+    transition: box-shadow 200ms ease, transform 200ms ease;
+    min-width: 0;
+    position:relative;
+    overflow:hidden;
+  }
+  .shot::after{
+    content:"";
+    position:absolute; inset:-40%;
+    background: radial-gradient(circle at 30% 30%, rgba(255,79,161,.22), transparent 55%);
+    transform: rotate(18deg);
+    opacity:0;
+    transition: opacity 220ms ease;
+    pointer-events:none;
+  }
+  .shot:hover::after{ opacity:1; }
+  .shot:hover{ box-shadow:0 20px 50px rgba(0,0,0,.22); transform: translateY(-2px); }
+  .shot img{
+    width:100%;
+    height: 140px;
+    object-fit:cover;
+    border-radius:10px;
+    display:block;
+  }
+  .cap{
+    text-align:center;
+    margin-top:8px;
+    font-weight:800;
+    color: rgba(59,25,48,.72);
+    letter-spacing:.3px;
+  }
+
+  .footer{
+    display:flex;
+    justify-content:space-between;
+    gap:10px;
+    flex-wrap:wrap;
+    font-size:12px;
+    color: rgba(59,25,48,.70);
+    margin-top:10px;
+    align-items:center;
+  }
+  .miniPill{
+    border:1px solid rgba(255,150,210,.35);
+    background: rgba(255,79,161,.06);
+    padding:6px 10px;
+    border-radius:999px;
+    font-weight:800;
+    color: rgba(177,18,93,.75);
+    display:flex;
+    gap:8px;
+    align-items:center;
+  }
+  .sparkle{
+    width:6px; height:6px; border-radius:2px;
+    background: rgba(255,135,198,.8);
+    box-shadow: 0 0 14px rgba(255,79,161,.35);
+    animation: twinkle 1.9s ease-in-out infinite;
+  }
+  @keyframes twinkle{
+    0%,100%{ transform: scale(.8); opacity:.55; }
+    50%{ transform: scale(1.35); opacity:1; }
+  }
+
+  /* Open state */
+  .desk.open .flap{ transform: rotateX(170deg); }
+  .desk.open .seal{ transform: translate(-50%,-50%) scale(.92) rotate(-10deg); opacity:.35; }
+  .desk.open .letterPanel{
+    opacity:1;
+    pointer-events:auto;
+    transform: translateX(0) rotate(1deg);
+  }
+
+  .desk:not(.open) .envelope{ animation: nudge 2.8s ease-in-out infinite; }
+  @keyframes nudge{
+    0%,100%{ transform: translateY(0); }
+    50%{ transform: translateY(-6px); }
+  }
+
+  /* Lightbox */
+  .lightbox{
+    position:fixed; inset:0;
+    display:none; place-items:center;
+    padding:18px;
+    background: rgba(0,0,0,.72);
+    z-index:50;
+  }
+  .lightbox.open{ display:grid; }
+  .lightboxCard{
+    width:min(980px, 96vw);
+    max-height: 86vh;
+    background: rgba(20,12,28,.55);
+    border:1px solid rgba(255,150,210,.30);
+    border-radius:18px;
+    backdrop-filter: blur(14px);
+    box-shadow:0 30px 100px rgba(0,0,0,.65);
+    overflow:hidden;
+    position:relative;
+  }
+  .lightboxTop{
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    padding:10px 12px;
+    color: var(--muted);
+    font-size:12px;
+    border-bottom:1px solid rgba(255,150,210,.18);
+    background: rgba(255,255,255,.05);
+  }
+  .btn{
+    border:1px solid rgba(255,150,210,.28);
+    background: rgba(255,79,161,.08);
+    color: var(--text);
+    padding:6px 10px;
+    border-radius:999px;
+    cursor:pointer;
+    font-weight:700;
+  }
+  .lightboxImg{
+    display:block;
+    width:100%;
+    height: calc(86vh - 46px);
+    object-fit: contain;
+    background: rgba(0,0,0,.25);
+  }
+</style>
+</head>
+
+<body>
+  <div class="aurora"></div>
+  <canvas id="fx"></canvas>
+  <canvas id="confetti"></canvas>
+  <div class="hearts" id="hearts"></div>
+
+  <div class="wrap">
+    <div class="stage">
+      <div class="tip"><span class="pulseDot"></span> Click en el sobre ✉️💖 (las fotos están dentro de la carta; si no caben, haces scroll ahí)</div>
+
+      <div class="desk" id="desk">
+        <!-- Envelope -->
+        <div class="envelopeWrap">
+          <div class="envelope" id="env" role="button" aria-label="Abrir carta" tabindex="0">
+            <div class="env-body">
+              <div class="liner"></div>
+              <div class="tri left"></div>
+              <div class="tri right"></div>
+              <div class="tri bottom"></div>
+              <div class="flap"></div>
+              <div class="seal"><span>♥</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Letter panel -->
+        <div class="letterPanel" id="letterPanel" aria-label="Carta">
+          <div class="cornerStamp"><span>AMOR+</span></div>
+
+          <div class="letterInner">
+            <div class="headerRow">
+              <div class="h1">Para Alicia ♥</div>
+              <div class="chip" id="todayChip">📅 Hoy: <strong id="todayText">—</strong></div>
+            </div>
+
+            <div class="letterScroll">
+              <!-- ✅ VALENTINE MESSAGE (8 lines) -->
+              <div class="poem" aria-label="mensaje de san valentín para Alicia">
+                <div class="line">Feliz San Valentín, <b>Alicia</b>, mi casualidad favorita hecha destino 💘</div>
+                <div class="line">Desde que llegaste, mis días tienen más luz… y mis noches, más paz 🌙</div>
+                <div class="line">Me encanta tu risa, tu forma de mirar, y cómo haces bonito lo sencillo ✨</div>
+                <div class="line">Si la vida se complica, tú eres mi <b>calma</b>; si todo va bien, tú eres mi <b>fiesta</b> 🎉</div>
+                <div class="line">Gracias por elegirme, por cuidarme, y por hacerme sentir en casa contigo 🏡</div>
+                <div class="line">Prometo seguir sumando abrazos, besos y planes tontos que terminan siendo los mejores 💗</div>
+                <div class="line">Ojalá este amor crezca despacito… pero <b>sin parar</b>, como nosotros 💞</div>
+                <div class="line">Te quiero muchísimo, hoy y siempre. <b>Feliz San Valentín</b> ♥</div>
+              </div>
+
+              <div class="grid">
+                <div class="stat">
+                  <div class="label">Desde que empezamos a salir (13/06/2025)</div>
+                  <div class="value" id="datingDays">—</div>
+                  <div class="sub" id="datingDetail">—</div>
+                </div>
+                <div class="stat">
+                  <div class="label">Desde que nos conocimos (06/07/2024)</div>
+                  <div class="value" id="metDays">—</div>
+                  <div class="sub" id="metDetail">—</div>
+                </div>
+              </div>
+
+              <div class="photos">
+                <div class="photosTitle">
+                  <span>Galería de recuerdos ✨</span>
+                  <span>💗</span>
+                </div>
+
+                <div class="gallery" id="gallery">
+                  <div class="shot" data-src="foto1.jpg"><img src="foto1.jpg" alt="Foto 1"><div class="cap">♥</div></div>
+                  <div class="shot" data-src="foto2.jpg"><img src="foto2.jpg" alt="Foto 2"><div class="cap">♥</div></div>
+                  <div class="shot" data-src="foto3.jpg"><img src="foto3.jpg" alt="Foto 3"><div class="cap">♥</div></div>
+                  <div class="shot" data-src="foto4.jpg"><img src="foto4.jpg" alt="Foto 4"><div class="cap">♥</div></div>
+                  <div class="shot" data-src="foto5.jpg"><img src="foto5.jpg" alt="Foto 5"><div class="cap">♥</div></div>
+                  <div class="shot" data-src="foto6.jpg"><img src="foto6.jpg" alt="Foto 6"><div class="cap">♥</div></div>
+                  <div class="shot" data-src="foto7.jpg"><img src="foto7.jpg" alt="Foto 7"><div class="cap">♥</div></div>
+                </div>
+              </div>
+
+              <div class="footer">
+                <span id="footerLine">Hecho con amor, paciencia y un poquito de magia.</span>
+                <span class="miniPill"><span class="sparkle"></span> <span id="tinyCompliment">Alicia = mi suerte</span></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div><!-- /desk -->
+    </div>
+  </div>
+
+  <!-- Lightbox -->
+  <div class="lightbox" id="lightbox" aria-hidden="true">
+    <div class="lightboxCard">
+      <div class="lightboxTop">
+        <span id="lbLabel">Foto</span>
+        <button class="btn" id="lbClose" type="button">Cerrar ✖</button>
+      </div>
+      <img class="lightboxImg" id="lbImg" alt="Foto en grande" />
+    </div>
+  </div>
+
+<script>
+(() => {
+  // ===== Counters (midnight local) =====
+  function parseDMY(dmy){
+    const [dd,mm,yy] = dmy.split("/").map(Number);
+    return new Date(yy, mm-1, dd);
+  }
+  function atMidnightLocal(date){
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  }
+  function diffDays(from, to){
+    return Math.floor((atMidnightLocal(to) - atMidnightLocal(from)) / 86400000);
+  }
+  function prettyDuration(days){
+    const years = Math.floor(days / 365);
+    const rem = days % 365;
+    const months = Math.floor(rem / 30);
+    const d = rem % 30;
+    const parts = [];
+    if(years) parts.push(`${years} año${years===1?"":"s"}`);
+    if(months) parts.push(`${months} mes${months===1?"":"es"}`);
+    parts.push(`${d} día${d===1?"":"s"}`);
+    return parts.join(" · ");
+  }
+
+  const startDating = parseDMY("13/06/2025");
+  const metDate = parseDMY("06/07/2024");
+
+  const datingDays = document.getElementById("datingDays");
+  const metDays = document.getElementById("metDays");
+  const datingDetail = document.getElementById("datingDetail");
+  const metDetail = document.getElementById("metDetail");
+  const todayText = document.getElementById("todayText");
+
+  function tick(){
+    const now = new Date();
+    const d1 = diffDays(startDating, now);
+    const d2 = diffDays(metDate, now);
+
+    datingDays.textContent = `${d1} días`;
+    metDays.textContent = `${d2} días`;
+    datingDetail.textContent = `Eso son: ${prettyDuration(d1)} (aprox.)`;
+    metDetail.textContent = `Eso son: ${prettyDuration(d2)} (aprox.)`;
+
+    const dd = String(now.getDate()).padStart(2,"0");
+    const mm = String(now.getMonth()+1).padStart(2,"0");
+    const yyyy = now.getFullYear();
+    todayText.textContent = `${dd}/${mm}/${yyyy}`;
+  }
+  tick();
+  setInterval(tick, 60_000);
+
+  // ===== Tiny rotating “compliment” (fun detail) =====
+  const tinyCompliment = document.getElementById("tinyCompliment");
+  const footerLine = document.getElementById("footerLine");
+  const compliments = [
+    "Alicia = mi suerte",
+    "Alicia = mi sonrisa",
+    "Alicia = mi hogar",
+    "Alicia = mi “sí” favorito",
+    "Alicia = mi mejor plan",
+    "Alicia = mi magia"
+  ];
+  const footers = [
+    "Hecho con amor, paciencia y un poquito de magia.",
+    "Advertencia: puede causar sonrisas repentinas 😄",
+    "100% compatible con abrazos y besos sorpresa 💋",
+    "Actualización diaria: más te quiero y más felicidad 💞"
+  ];
+  let ci = 0, fi = 0;
+  setInterval(() => {
+    ci = (ci + 1) % compliments.length;
+    fi = (fi + 1) % footers.length;
+    tinyCompliment.textContent = compliments[ci];
+    footerLine.textContent = footers[fi];
+  }, 5200);
+
+  // ===== Background hearts =====
+  const hearts = document.getElementById("hearts");
+  const chars = ["♥","💗","💖","💕","💘","💝"];
+  const COUNT = 44;
+  for(let i=0;i<COUNT;i++){
+    const h = document.createElement("div");
+    h.className = "heart";
+    h.textContent = chars[(Math.random()*chars.length)|0];
+    h.style.left = (Math.random()*100) + "vw";
+    h.style.fontSize = (12 + Math.random()*26) + "px";
+    const dur = 7 + Math.random()*10;
+    h.style.animationDuration = dur + "s";
+    h.style.animationDelay = (-Math.random()*dur) + "s";
+    h.style.setProperty("--x", (Math.random()*70-35) + "px");
+    h.style.setProperty("--drift", (Math.random()*140-70) + "px");
+    h.style.setProperty("--r", (Math.random()*90-45) + "deg");
+    h.style.opacity = (0.45 + Math.random()*0.55).toFixed(2);
+    hearts.appendChild(h);
+  }
+
+  // ===== Open/close =====
+  const env = document.getElementById("env");
+  const desk = document.getElementById("desk");
+  let opened = false;
+
+  function toggleOpen(){
+    opened = !opened;
+    desk.classList.toggle("open", opened);
+    if(opened) burst();
+  }
+  env.addEventListener("click", toggleOpen);
+  env.addEventListener("keydown", (e)=>{
+    if(e.key === "Enter" || e.key === " "){
+      e.preventDefault();
+      toggleOpen();
+    }
+  });
+
+  // ===== Lightbox =====
+  const lightbox = document.getElementById("lightbox");
+  const lbImg = document.getElementById("lbImg");
+  const lbClose = document.getElementById("lbClose");
+  const lbLabel = document.getElementById("lbLabel");
+
+  function openLB(src, label){
+    lbImg.src = src;
+    lbLabel.textContent = label || "Foto";
+    lightbox.classList.add("open");
+    lightbox.setAttribute("aria-hidden", "false");
+  }
+  function closeLB(){
+    lightbox.classList.remove("open");
+    lightbox.setAttribute("aria-hidden", "true");
+    lbImg.src = "";
+  }
+  lbClose.addEventListener("click", closeLB);
+  lightbox.addEventListener("click", (e)=>{ if(e.target === lightbox) closeLB(); });
+  window.addEventListener("keydown", (e)=>{ if(e.key === "Escape") closeLB(); });
+
+  document.querySelectorAll(".shot").forEach((p, i) => {
+    p.addEventListener("click", (e)=>{
+      e.stopPropagation();
+      openLB(p.getAttribute("data-src"), `Foto ${i+1} ♥`);
+    });
+  });
+
+  // ===== FX particles =====
+  const fx = document.getElementById("fx");
+  const fxc = fx.getContext("2d");
+  const particles = [];
+
+  function fxResize(){
+    const dpr = Math.max(1, Math.floor(window.devicePixelRatio || 1));
+    fx.width = Math.floor(innerWidth * dpr);
+    fx.height = Math.floor(innerHeight * dpr);
+    fxc.setTransform(dpr,0,0,dpr,0,0);
+  }
+  fxResize();
+  addEventListener("resize", fxResize);
+
+  function makeParticles(){
+    particles.length = 0;
+    const n = Math.min(120, Math.floor((innerWidth*innerHeight)/15000));
+    for(let i=0;i<n;i++){
+      particles.push({
+        x: Math.random()*innerWidth,
+        y: Math.random()*innerHeight,
+        r: 0.8 + Math.random()*2.2,
+        vx: (Math.random()-0.5)*0.22,
+        vy: (Math.random()-0.5)*0.22,
+        a: 0.22 + Math.random()*0.34
+      });
+    }
+  }
+  makeParticles();
+  addEventListener("resize", makeParticles);
+
+  function fxLoop(){
+    fxc.clearRect(0,0,innerWidth,innerHeight);
+    for(const p of particles){
+      p.x += p.vx; p.y += p.vy;
+      if(p.x < -20) p.x = innerWidth+20;
+      if(p.x > innerWidth+20) p.x = -20;
+      if(p.y < -20) p.y = innerHeight+20;
+      if(p.y > innerHeight+20) p.y = -20;
+
+      fxc.beginPath();
+      fxc.arc(p.x, p.y, p.r, 0, Math.PI*2);
+      fxc.fillStyle = `rgba(255,160,210,${p.a})`;
+      fxc.fill();
+    }
+    requestAnimationFrame(fxLoop);
+  }
+  requestAnimationFrame(fxLoop);
+
+  // ===== Confetti burst =====
+  const conf = document.getElementById("confetti");
+  const cctx = conf.getContext("2d");
+  const confetti = [];
+
+  function confResize(){
+    const dpr = Math.max(1, Math.floor(window.devicePixelRatio || 1));
+    conf.width = Math.floor(innerWidth * dpr);
+    conf.height = Math.floor(innerHeight * dpr);
+    cctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  confResize();
+  addEventListener("resize", confResize);
+
+  function spawnConfetti(x,y,n){
+    for(let i=0;i<n;i++){
+      confetti.push({
+        x, y,
+        vx: (Math.random()*2-1)*240,
+        vy: -140 - Math.random()*260,
+        g: 560 + Math.random()*260,
+        life: 1.1 + Math.random()*0.8,
+        t: 0,
+        size: 12 + Math.random()*16,
+        rot: Math.random()*Math.PI*2,
+        vr: (Math.random()*2-1)*7,
+        ch: (Math.random()<0.6) ? "♥" : "💖"
+      });
+    }
+  }
+  function burst(){
+    const r = env.getBoundingClientRect();
+    spawnConfetti(r.left + r.width*0.52, r.top + r.height*0.28, 38);
+  }
+  function drawHeart(x,y,size,alpha,rot,ch){
+    cctx.save();
+    cctx.translate(x,y);
+    cctx.rotate(rot);
+    cctx.globalAlpha = alpha;
+    cctx.textAlign = "center";
+    cctx.textBaseline = "middle";
+    cctx.font = `800 ${Math.floor(size)}px system-ui, -apple-system, Segoe UI, Roboto, sans-serif`;
+    cctx.fillStyle = "rgba(255,79,161,.28)";
+    cctx.fillText(ch, 0, 2);
+    cctx.fillStyle = "rgba(255,233,242,1)";
+    cctx.fillText(ch, 0, 0);
+    cctx.restore();
+    cctx.globalAlpha = 1;
+  }
+
+  let last = performance.now();
+  function confLoop(now){
+    const dt = Math.min(0.033, (now-last)/1000);
+    last = now;
+
+    cctx.clearRect(0,0,innerWidth,innerHeight);
+
+    for(let i=confetti.length-1;i>=0;i--){
+      const p = confetti[i];
+      p.t += dt;
+      const k = p.t / p.life;
+      const alpha = Math.max(0, 1-k);
+
+      p.vy += p.g * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.rot += p.vr * dt;
+
+      drawHeart(p.x, p.y, p.size, alpha, p.rot, p.ch);
+
+      if(p.t >= p.life) confetti.splice(i,1);
+    }
+    requestAnimationFrame(confLoop);
+  }
+  requestAnimationFrame(confLoop);
+})();
+</script>
+</body>
+</html>
