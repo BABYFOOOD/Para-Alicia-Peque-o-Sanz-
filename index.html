@@ -24,7 +24,7 @@
   html, body{ height:100%; }
   body{
     margin:0;
-    overflow:hidden;
+    overflow:hidden; /* PC: escena fija */
     color:var(--text);
     font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
     background:
@@ -73,7 +73,7 @@
   .wrap{
     position:fixed; inset:0;
     display:grid;
-    place-items:center;
+    place-items:center; /* PC: centrado perfecto */
     padding:16px;
   }
   .stage{
@@ -95,6 +95,7 @@
     display:flex;
     align-items:center;
     gap:8px;
+    text-align:center;
   }
   .pulseDot{
     width:8px; height:8px; border-radius:999px;
@@ -107,26 +108,45 @@
     50%{ transform: scale(1.55); opacity:1; }
   }
 
-  /* Layout grid */
+  /* Layout grid (PC) */
   .desk{
     width:100%;
     display:grid;
-    grid-template-columns: minmax(320px, 1fr) minmax(320px, 1fr);
+    grid-template-columns: minmax(340px, 1fr) minmax(340px, 1fr);
     gap:16px;
     align-items:center;
     justify-items:stretch;
   }
 
-  /* ✅ MOBILE: 1 column + better spacing */
-  @media (max-width: 980px){
-    body{ overflow:auto; } /* permite scroll si hiciera falta en móviles pequeños */
-    .wrap{ position:relative; inset:auto; min-height:100vh; }
-    .desk{ grid-template-columns: 1fr; }
-    .stage{ padding-bottom: 22px; }
+  /* ✅ MOBILE: 1 columna + TODO centrado */
+  @media (max-width: 900px){
+    body{ overflow:auto; }                  /* móvil: puede hacer scroll si hace falta */
+    .wrap{
+      position:relative;
+      inset:auto;
+      min-height:100svh;                    /* mejor en móvil */
+      place-items:center;
+      padding:14px 12px 22px;
+    }
+    .stage{
+      width: min(560px, 96vw);
+      justify-items:center;
+    }
+    .desk{
+      grid-template-columns: 1fr;
+      width: min(560px, 96vw);
+      justify-items:center;                 /* centra los 2 bloques */
+      gap:14px;
+    }
+    .envelopeWrap, .letterPanel{
+      width:100%;
+      max-width:560px;
+      justify-self:center;
+    }
   }
 
   /* Envelope */
-  .envelopeWrap{ perspective: 1200px; }
+  .envelopeWrap{ perspective: 1200px; width:100%; }
   .envelope{
     width:100%;
     height: min(440px, 82vh);
@@ -247,12 +267,12 @@
     overflow:hidden;
   }
 
-  /* ✅ MOBILE: letter becomes taller and full width */
+  /* ✅ MOBILE: carta más alta y centrada visualmente */
   @media (max-width: 520px){
     .letterPanel{
-      height: 52vh;
+      height: 56vh;
       max-height: none;
-      transform: translateY(-10px) rotate(-1deg);
+      transform: translateY(-6px) rotate(-1deg);
     }
   }
 
@@ -294,7 +314,6 @@
     flex-direction:column;
     gap:10px;
   }
-
   @media (max-width: 520px){
     .letterInner{ padding:14px; }
     .cornerStamp{ width:78px; height:78px; right:10px; bottom:10px; }
@@ -405,10 +424,10 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap:10px;
   }
-  /* ✅ MOBILE: 1 column photos so nothing is tiny/cut */
+  /* móvil pequeño: 1 columna para que se vea grande */
   @media (max-width: 420px){
     .gallery{ grid-template-columns: 1fr; }
-    .shot img{ height: 170px; }
+    .shot img{ height: 180px; }
   }
 
   .shot{
@@ -488,14 +507,17 @@
   .desk.open .letterPanel{
     opacity:1;
     pointer-events:auto;
-    transform: translateX(0) rotate(1deg);
+    transform: translateX(0) rotate(1deg);  /* PC: apoyada */
   }
 
-  /* MOBILE open state: no sideways shift */
-  @media (max-width: 980px){
-    .desk.open .letterPanel{ transform: translateY(0) rotate(-1deg); }
+  /* ✅ MOBILE open state: centrada (sin lateral) */
+  @media (max-width: 900px){
+    .desk.open .letterPanel{
+      transform: translateY(0) rotate(-1deg);
+    }
   }
 
+  /* nudge closed */
   .desk:not(.open) .envelope{ animation: nudge 2.8s ease-in-out infinite; }
   @keyframes nudge{
     0%,100%{ transform: translateY(0); }
@@ -546,7 +568,6 @@
     object-fit: contain;
     background: rgba(0,0,0,.25);
   }
-
   @media (max-width: 520px){
     .lightbox{ padding:10px; }
     .lightboxCard{ max-height: 92vh; }
@@ -706,31 +727,6 @@
   tick();
   setInterval(tick, 60_000);
 
-  // ===== Tiny rotating “compliment” =====
-  const tinyCompliment = document.getElementById("tinyCompliment");
-  const footerLine = document.getElementById("footerLine");
-  const compliments = [
-    "Alicia = mi suerte",
-    "Alicia = mi sonrisa",
-    "Alicia = mi hogar",
-    "Alicia = mi “sí” favorito",
-    "Alicia = mi mejor plan",
-    "Alicia = mi magia"
-  ];
-  const footers = [
-    "Hecho con amor, paciencia y un poquito de magia.",
-    "Advertencia: puede causar sonrisas repentinas 😄",
-    "100% compatible con abrazos y besos sorpresa 💋",
-    "Actualización diaria: más te quiero y más felicidad 💞"
-  ];
-  let ci = 0, fi = 0;
-  setInterval(() => {
-    ci = (ci + 1) % compliments.length;
-    fi = (fi + 1) % footers.length;
-    tinyCompliment.textContent = compliments[ci];
-    footerLine.textContent = footers[fi];
-  }, 5200);
-
   // ===== Background hearts =====
   const hearts = document.getElementById("hearts");
   const chars = ["♥","💗","💖","💕","💘","💝"];
@@ -751,15 +747,28 @@
     hearts.appendChild(h);
   }
 
-  // ===== Open/close =====
+  // ===== Open/close + auto-scroll on mobile =====
   const env = document.getElementById("env");
   const desk = document.getElementById("desk");
+  const letterPanel = document.getElementById("letterPanel");
   let opened = false;
+
+  function isMobile(){
+    return window.matchMedia("(max-width: 900px)").matches;
+  }
 
   function toggleOpen(){
     opened = !opened;
     desk.classList.toggle("open", opened);
-    if(opened) burst();
+    if(opened){
+      burst();
+      // ✅ En móvil: baja suavemente a la carta
+      if(isMobile()){
+        setTimeout(()=> {
+          letterPanel.scrollIntoView({ behavior:"smooth", block:"start" });
+        }, 350);
+      }
+    }
   }
   env.addEventListener("click", toggleOpen);
   env.addEventListener("keydown", (e)=>{
@@ -925,4 +934,5 @@
 </script>
 </body>
 </html>
+
 
